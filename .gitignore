@@ -1,4 +1,5 @@
 .venv/
+/instructionsfromTeach.md
 __pycache__/
 *.py[cod]
 .env

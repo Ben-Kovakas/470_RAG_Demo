@@ -3,13 +3,13 @@
 A skeleton for a locally hosted, single-page RAG search application.
 
 - `frontend/`: plain HTML, CSS, and JavaScript search page.
-- `backend/`: Python HTTP server, JSON API, and RAG integration point.
+- `backend/`: Python HTTP server, JSON API, and retrieval code.
 - `pyproject.toml`: Python version and runtime dependency declaration.
-- `requirements.txt`: pip-compatible dependency file (currently no external packages).
+- `requirements.txt`: pip-compatible dependency file.
 
 ## Run locally
 
-Install Python 3.11 or newer. From the project root:
+Use Python 3.11 (the version in `.python-version`). From the project root:
 
 ```sh
 python -m venv .venv
@@ -38,15 +38,28 @@ python -m backend.main
 Open **http://127.0.0.1:8000**. Stop with Ctrl+C.
 For a different port, use `python -m backend.main --port 8001`.
 
-The skeleton has no third-party dependencies, API keys, Node.js requirement, or external service requirement. The server serves both the page and API from the same origin and listens only on the local machine. It is a development server, intended for this local demo.
+The server listens only on the local machine and serves the page and API from the same origin. No API key or Node.js installation is needed.
+
+## Try retrieval from the terminal
+
+Use the included `menu_items.csv` to try both modes. For your own UTF-8 CSV, use
+`item_id,item_name` or `id,name`, with a unique ID and a name for each item.
+The name and optional `description` are searchable, and ties follow CSV order.
+
+```sh
+python -m backend.retrieval menu_items.csv "shrimp" --mode lexical
+python -m backend.retrieval menu_items.csv "shrimp" --mode semantic
+```
+
+Both modes return one result per item with `item_id`, `score`, and a one-based `rank`. Higher scores rank first within each mode. Compare ranks across modes because the score scales differ.
+
+- **Handwritten Python** handles CSV loading, tokenization, BM25 scoring, and tie-breaking. Lexical search runs without Chroma.
+- **ChromaDB** persists embeddings and computes vector distances. It embeds documents and queries locally with its default ONNX MiniLM model. The first semantic run needs internet access to download the model. The code converts cosine distances to similarity scores.
+- Chroma keeps a collection per distinct set of item IDs and text under the ignored `data/chroma/` directory. Reopening the same menu reuses its embeddings. Old collections remain on disk until you clean up that local cache.
 
 ## API
 
 - `GET /api/health`: server health and RAG configuration status.
 - `POST /api/search`: accepts `{"query": "Your question"}` as `application/json` and returns `query`, `status`, `answer`, and `sources`.
 
-Search currently returns `status: "not_configured"` and an empty source list. No retrieval or LLM call is performed yet. Replace `backend/rag.py` as the document sources, retrieval approach, and model are selected. The query limit is 2,000 characters and the request body limit is 16 KiB.
-
-## Next steps
-
-Choose document ingestion, embeddings/vector storage, and answer generation, then implement them behind `backend/rag.py`. Add third-party dependencies to both dependency declarations when that stack is chosen and lock their resolved versions. Keep credentials in an ignored `.env` file; the skeleton does not load `.env` automatically.
+The HTTP search route still returns `status: "not_configured"` and an empty source list. The terminal commands exercise retrieval while the frontend API contract is pending. Answer generation is a separate step. The query limit for the HTTP route is 2,000 characters and the request body limit is 16 KiB.
