@@ -65,6 +65,7 @@ button:disabled { cursor: wait; opacity: .6; }
   font-weight: 650;
 }
 .model-status > span:first-child { width: 7px; height: 7px; border-radius: 50%; background: #a56521; }
+.model-status[data-state="connected"] > span:first-child { background: #2c805c; }
 
 main { max-width: 1220px; margin: 0 auto; padding: 43px 28px 34px; }
 .intro { margin-bottom: 24px; }

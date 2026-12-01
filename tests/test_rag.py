@@ -61,7 +61,8 @@ class ChatTests(unittest.TestCase):
                 generate.assert_called_with(augmented["messages"])
 
     def test_semantic_retrieval_can_supply_a_passage_without_keyword_matches(self):
-        response = chat("Can it still collect data with no signal?", "rag")
+        with patch("backend.rag.generate", return_value=None):
+            response = chat("Can it still collect data with no signal?", "rag")
 
         source = response["sources"][0]
         self.assertEqual(source["title"], "Offline recording")
@@ -69,7 +70,8 @@ class ChatTests(unittest.TestCase):
         self.assertEqual(source["semantic"]["rank"], 1)
 
     def test_no_candidates_gets_an_insufficient_evidence_preview(self):
-        response = chat("Who was the first emperor of Rome?", "rag")
+        with patch("backend.rag.generate", return_value=None):
+            response = chat("Who was the first emperor of Rome?", "rag")
 
         self.assertEqual(response["sources"], [])
         self.assertIn("couldn’t find", response["answer"])
