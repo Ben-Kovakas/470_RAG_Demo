@@ -6,6 +6,8 @@ const turns = document.querySelector('#turns');
 const examples = [...document.querySelectorAll('[data-question]')];
 const modes = [...document.querySelectorAll('input[name="mode"]')];
 const inspector = document.querySelector('.inspector');
+const modelStatus = document.querySelector('.model-status');
+const modelStatusText = document.querySelector('#model-status-text');
 const inspectorMode = document.querySelector('#inspector-mode');
 const inspectorStatus = document.querySelector('#inspector-status');
 const sourceList = document.querySelector('#sources');
@@ -98,15 +100,24 @@ async function requestReply(turn) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ query: turn.query, mode }),
-      signal: AbortSignal.timeout(120_000),
+      signal: AbortSignal.timeout(180_000),
     });
     const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'The server could not answer.');
+    if (!response.ok) {
+      if (data.component === 'model') {
+        modelStatus.dataset.state = 'unavailable';
+        modelStatusText.textContent = 'Ollama unavailable';
+      }
+      throw new Error(data.error || 'The server could not answer.');
+    }
     followReply = isNearBottom();
     if (data.status === 'preview') {
       label.append(element('span', 'preview-tag', 'Preview'));
+      modelStatus.dataset.state = 'preview';
+      modelStatusText.textContent = 'Preview mode';
     } else {
-      document.querySelector('#model-status-text').textContent = 'Local model connected';
+      modelStatus.dataset.state = 'connected';
+      modelStatusText.textContent = 'Local model connected';
     }
     answer.textContent = data.answer;
     const inspect = element('button', 'inspect-reply', 'Inspect input');
@@ -122,7 +133,7 @@ async function requestReply(turn) {
   } catch (error) {
     followReply = isNearBottom();
     answer.textContent = error.name === 'TimeoutError'
-      ? 'The request timed out. Try again once the local embedding model is ready.'
+      ? 'The request timed out. Try again after the local models load.'
       : error.message || 'Check that the local server is running and try again.';
     reply.classList.add('reply-error');
     if (inspectionVersion === requestInspection) {
