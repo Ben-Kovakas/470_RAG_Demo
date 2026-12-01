@@ -8,6 +8,7 @@ from dataclasses import dataclass
 class Document:
     item_id: str
     text: str
+    name: str = ""
 
 
 @dataclass(frozen=True, slots=True)

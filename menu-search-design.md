@@ -1,5 +1,7 @@
 # Menu search demo design notes
 
+Historical reference for the earlier prototype. The current demo is documented in the [README](README.md).
+
 The demo shows a CSV-backed menu in a vertically scrolling tile grid. Users can search the same menu with lexical or semantic search and open a side-by-side comparison for two or three curated queries.
 
 ## Menu grid

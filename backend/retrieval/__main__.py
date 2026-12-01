@@ -10,6 +10,8 @@ from .bm25 import BM25Index
 from .chroma_index import DEFAULT_DB_PATH, ChromaIndex
 from .menu import load_menu
 
+RESULT_LIMIT = 15
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -34,7 +36,12 @@ def main() -> None:
             raise
         parser.error("semantic search requires: python -m pip install -r requirements.txt")
 
-    print(json.dumps([asdict(hit) for hit in hits], indent=2))
+    names_by_id = {document.item_id: document.name for document in documents}
+    results = [
+        {**asdict(hit), "item_name": names_by_id[hit.item_id]}
+        for hit in hits[:RESULT_LIMIT]
+    ]
+    print(json.dumps(results, indent=2))
 
 
 if __name__ == "__main__":
