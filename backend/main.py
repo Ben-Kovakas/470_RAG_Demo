@@ -7,6 +7,7 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from backend.model import ModelUnavailable
 from backend.rag import MODES, RetrievalUnavailable, chat
 
 FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
@@ -76,6 +77,10 @@ class Handler(BaseHTTPRequestHandler):
         except RetrievalUnavailable as error:
             LOGGER.exception("Chat retrieval failed")
             self.send_json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": str(error)})
+            return
+        except ModelUnavailable as error:
+            LOGGER.warning("Chat generation failed: %s", error)
+            self.send_json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": str(error), "component": "model"})
             return
         except Exception:
             LOGGER.exception("Chat request failed")

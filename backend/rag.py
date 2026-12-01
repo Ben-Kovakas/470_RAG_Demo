@@ -23,7 +23,8 @@ STOP_WORDS = frozenset(
 )
 SYSTEM_PROMPT = (
     "You are a product support assistant. Answer the user's question clearly. "
-    "If you lack the information to answer, say so. Do not invent company facts."
+    "For company-specific questions, use only the information provided in the conversation. "
+    "Say when you do not have enough information. Do not guess company policies or product details."
 )
 RAG_INSTRUCTIONS = (
     "Use the reference excerpts below as evidence for company-specific claims. "
