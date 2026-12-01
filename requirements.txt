@@ -1,0 +1,2 @@
+# The skeleton uses only Python's standard library.
+# Add backend runtime dependencies here when the RAG stack is selected.

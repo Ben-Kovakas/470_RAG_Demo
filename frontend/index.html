@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>470 RAG Demo</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <p class="eyebrow">470 / RAG DEMO</p>
+    <h1>Search your knowledge.</h1>
+    <p>A simple starting point for asking questions about your documents.</p>
+    <form id="search-form">
+      <label for="query">Your question</label>
+      <div class="search-row">
+        <input id="query" name="query" type="search" placeholder="What would you like to know?" required maxlength="2000">
+        <button type="submit">Search</button>
+      </div>
+    </form>
+    <section id="result" aria-live="polite" aria-atomic="true">
+      <h2>Ready to connect</h2>
+      <p>The frontend and backend are ready. The RAG pipeline will be added next.</p>
+    </section>
+  </main>
+</body>
+</html>
