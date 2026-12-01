@@ -34,5 +34,6 @@ def load_menu(path: Path) -> list[Document]:
                 raise ValueError(f"Duplicate ID {item_id!r} on CSV line {rows.line_num}.")
             seen.add(item_id)
             description = row.get("description", "").strip()
-            documents.append(Document(item_id, f"{name}\n{description}".strip()))
+            text = f"{name}\n{description}".strip()
+            documents.append(Document(item_id, text, name=name))
     return documents

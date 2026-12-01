@@ -8,6 +8,8 @@ route: one-shot
 
 # Local RAG application skeleton
 
+Historical reference for the earlier prototype. The current demo is documented in the [README](../README.md).
+
 ## Intent
 
 **Problem:** Establish a portable starting point for a local single-page RAG application.

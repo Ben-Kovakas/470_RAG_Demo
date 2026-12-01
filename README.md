@@ -1,65 +1,81 @@
-# 470_RAG_Demo
+# Alder Fieldworks Support Lab
 
-A skeleton for a locally hosted, single-page RAG search application.
-
-- `frontend/`: plain HTML, CSS, and JavaScript search page.
-- `backend/`: Python HTTP server, JSON API, and retrieval code.
-- `pyproject.toml`: Python version and runtime dependency declaration.
-- `requirements.txt`: pip-compatible dependency file.
+This local chat demo shows how **Retrieval-Augmented Generation (RAG)** supplies a language model with company-specific information. Alder Fieldworks is fictional. Its product guide and support policies are included in [the knowledge base](backend/knowledge/).
 
 ## Run locally
 
-Use Python 3.11 (the version in `.python-version`). From the project root:
+Use Python 3.11 or newer and a modern browser. From the project root, create and activate a virtual environment.
+
+macOS or Linux
 
 ```sh
-python -m venv .venv
-```
-
-Activate the environment:
-
-macOS / Linux:
-```sh
+python3.11 -m venv .venv
 source .venv/bin/activate
 ```
 
-Windows PowerShell:
+Windows PowerShell
+
 ```powershell
-.venv\Scripts\Activate.ps1
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
 ```
 
-If PowerShell blocks activation, run `.venv\Scripts\python.exe` directly in place of `python` below.
-On macOS/Linux, use `python3` for the first command if `python` is unavailable.
+If PowerShell blocks activation, run `.\.venv\Scripts\python.exe` in place of `python` below.
 
 ```sh
 python -m pip install -r requirements.txt
 python -m backend.main
 ```
 
-Open **http://127.0.0.1:8000**. Stop with Ctrl+C.
-For a different port, use `python -m backend.main --port 8001`.
+Open **http://127.0.0.1:8000**. The server listens on loopback. Use `python -m backend.main --port 8001` to change ports. The first **With RAG** request downloads Chroma's MiniLM embedding model if it is missing from the local cache. Chroma also saves the document embeddings under `data/chroma/` and reuses them on subsequent runs.
 
-The server listens only on the local machine and serves the page and API from the same origin. No API key or Node.js installation is needed.
+## Demonstrate the algorithm
 
-## Try retrieval from the terminal
+1. In **Before RAG**, click **Warranty period**. The preview reports that company information is unavailable. Expand **Model input** to see the general system instruction and the question.
+2. Click **With RAG**. The app replays the same question and adds the top-ranked passages to the system message. The first source, **TrailTag warranty**, says **18 months**. The preview quotes that passage with citation `[1]`.
+3. Click **Recording offline**. The first source, **Offline recording**, explains that the TrailTag stores **14 days** of samples. It ranks third in BM25 and first in Chroma. Fusion moves it to first overall.
+4. Use **Inspect input** on any reply to revisit its sources and the exact messages sent to the adapter.
 
-Use the included `menu_items.csv` to try both modes. For your own UTF-8 CSV, use
-`item_id,item_name` or `id,name`, with a unique ID and a name for each item.
-The name and optional `description` are searchable, and ties follow CSV order.
+The example buttons and typed questions use the same API. Each turn uses the current question. The browser displays previous turns for comparison.
+
+## Implementation
+
+- [Knowledge ingestion](backend/retrieval/knowledge.py) turns each level-two Markdown section into a passage with a stable ID.
+- [BM25](backend/retrieval/bm25.py) is handwritten Python. It ranks passages by term matches after the chat pipeline removes common question words.
+- [ChromaDB](backend/retrieval/chroma_index.py) handles vector persistence, MiniLM embeddings, and cosine similarity. Both rankers index the same passages.
+- [Reciprocal rank fusion](backend/retrieval/rrf.py) is handwritten Python. Each list contributes `1 / (60 + rank)` per passage, using one-based ranks. The pipeline takes up to five hits from each ranker, sums contributions, and sends the three highest fused results as context. A missing rank contributes zero. RRF combines ranks across the two different score scales.
+- [Prompt assembly](backend/rag.py) sends the same base system instruction and user question in either mode. **With RAG** appends numbered excerpts and citation instructions. The inspector shows which input ranks contributed to each passage and its fused score.
+- [Local model adapter](backend/model.py) is the connection point. Implement `generate(messages)` to pass the role-tagged messages to your local generator and return its answer. It currently returns `None`, which selects a clearly labeled preview. The baseline preview reports missing company context. The RAG preview quotes the first retrieved passage, or reports that no passage was found.
+
+The server uses Python's standard library. The frontend uses plain HTML, CSS, and JavaScript.
+
+## Tests and sample output
 
 ```sh
-python -m backend.retrieval menu_items.csv "shrimp" --mode lexical
-python -m backend.retrieval menu_items.csv "shrimp" --mode semantic
+python -m unittest discover -s tests -v
 ```
 
-Both modes return one result per item with `item_id`, `score`, and a one-based `rank`. Higher scores rank first within each mode. Compare ranks across modes because the score scales differ.
+The tests cover RRF math, isolation between modes, the model adapter boundary, and real BM25 and Chroma retrieval for the examples, a semantic-only match, and an out-of-domain query. The integration test can download the embedding model on its first run.
 
-- **Handwritten Python** handles CSV loading, tokenization, BM25 scoring, and tie-breaking. Lexical search runs without Chroma.
-- **ChromaDB** persists embeddings and computes vector distances. It embeds documents and queries locally with its default ONNX MiniLM model. The first semantic run needs internet access to download the model. The code converts cosine distances to similarity scores.
-- Chroma keeps a collection per distinct set of item IDs and text under the ignored `data/chroma/` directory. Reopening the same menu reuses its embeddings. Old collections remain on disk until you clean up that local cache.
+Try the same pipeline over HTTP while the server is running:
 
-## API
+```sh
+curl -s http://127.0.0.1:8000/api/chat -H 'Content-Type: application/json' \
+  -d '{"query":"How long is the TrailTag warranty?","mode":"rag"}'
+```
 
-- `GET /api/health`: server health and RAG configuration status.
-- `POST /api/search`: accepts `{"query": "Your question"}` as `application/json` and returns `query`, `status`, `answer`, and `sources`.
+Representative fields from that response:
 
-The HTTP search route still returns `status: "not_configured"` and an empty source list. The terminal commands exercise retrieval while the frontend API contract is pending. Answer generation is a separate step. The query limit for the HTTP route is 2,000 characters and the request body limit is 16 KiB.
+```json
+{
+  "mode": "rag",
+  "status": "preview",
+  "answer": "The TrailTag T4 has an 18-month limited warranty that starts on the date of purchase. It covers manufacturing defects. Accidental damage and lost devices are excluded. Keep your order confirmation to open a warranty claim. [1]"
+}
+```
+
+The full response includes the question, ranked `sources`, and the adapter's `messages`. Change `"rag"` to `"pre"` to get the baseline with an empty source list. Questions may contain up to 2,000 characters.
+
+## Limitations
+
+The small corpus uses a fixed passage size driven by section headings. Chroma candidates below 0.25 cosine similarity are dropped, and any nonzero BM25 match can enter fusion. Rankings are therefore evidence candidates, and a loosely related passage may still surface. The demo processes questions independently. The local generation connection is pending, so the previews demonstrate retrieval and prompt construction without measuring language-model answer quality.
