@@ -2,6 +2,22 @@
 
 This local chat demo shows how **Retrieval-Augmented Generation (RAG)** supplies a language model with company-specific information. Ragged Rocks is fictional. Its product guide and support policies are included in [the knowledge base](backend/knowledge/).
 
+**Algorithm:** Retrieval-Augmented Generation (hybrid BM25 + vector retrieval with Reciprocal Rank Fusion)
+
+## Problem, input, and output
+
+- **Problem** — A language model knows nothing about a company's private documents, so it cannot answer questions such as "How long is the TrailTag warranty?" correctly. RAG fixes this by retrieving relevant passages at question time and giving them to the model with the question.
+- **Input** — A natural-language question (up to 2,000 characters) and the fictional Ragged Rocks knowledge base in [backend/knowledge/](backend/knowledge/), split into passages by level-two Markdown heading.
+- **Output** — A generated answer with passage citations such as `[1]`, the ranked source passages with their BM25, Chroma, and fused scores, and the exact messages sent to the model. The **Before RAG** mode answers the same question without retrieval, so the two answers can be compared.
+
+## Requirements
+
+- **Language** — Python 3.12. The backend server uses the standard library. The frontend is plain HTML, CSS, and JavaScript.
+- **Python dependency** — ChromaDB 1.5.9, pinned in [requirements.txt](requirements.txt).
+- **Local model runtime** — [Ollama](https://ollama.com/download) with the `qwen2.5:7b` model (about 4.7 GB). No account or API key is needed.
+- **Other** — Git, a modern web browser, and a one-time internet connection to install dependencies and download the chat and embedding models.
+- **Platforms** — macOS, Linux, or Windows (64-bit x86). Commands for each are below.
+
 ## Run locally
 
 ### 1. Get the project
