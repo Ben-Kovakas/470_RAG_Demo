@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f2f5f3">
-  <title>Alder Fieldworks | Support Lab</title>
+  <meta name="theme-color" content="#103d30">
+  <title>Ragged Rocks | Trailside Help</title>
   <link rel="stylesheet" href="/styles.css">
   <script src="/app.js" defer></script>
 </head>
@@ -12,8 +12,11 @@
   <header class="site-header">
     <div class="site-header-inner">
       <a class="brand" href="/">
-        <span class="brand-mark" aria-hidden="true"><span></span></span>
-        <span>Alder Fieldworks</span>
+        <span class="brand-mark" aria-hidden="true">
+          <span class="brand-peaks"></span>
+          <span>RAG</span>
+        </span>
+        <span class="brand-name">RAGGED ROCKS</span>
       </a>
       <span class="model-status"><span aria-hidden="true"></span> <span id="model-status-text">Ollama generation</span></span>
     </div>
@@ -21,26 +24,20 @@
 
   <main>
     <div class="intro">
-      <h1>Support lab</h1>
-      <p>Ask a question about Alder Fieldworks. Switch modes to see what company context adds.</p>
+      <h1><span class="trail-sign" aria-hidden="true"></span>Trailside Help</h1>
+      <p>Ask a support question. Compare the model’s answers before and after adding company context.</p>
     </div>
 
     <div class="workspace">
       <section class="panel chat-panel" aria-labelledby="chat-title">
         <div class="panel-header chat-header">
           <h2 id="chat-title">Support chat</h2>
-          <fieldset class="modes">
-            <legend class="sr-only">Chat mode</legend>
-            <label><input type="radio" name="mode" value="pre" checked><span>Before RAG</span></label>
-            <label><input type="radio" name="mode" value="rag"><span>With RAG</span></label>
-          </fieldset>
         </div>
 
         <div id="transcript" class="transcript">
           <div id="empty-chat" class="empty-chat">
-            <span class="chat-glyph" aria-hidden="true"><i></i><i></i><i></i></span>
-            <h3>How can we help?</h3>
-            <p>Try a question about the TrailTag T4 or Alder’s customer policies.</p>
+            <h3>What would you like to compare?</h3>
+            <p>Ask about the TrailTag T4 or choose an example below.</p>
           </div>
           <div id="turns" role="log" aria-label="Chat transcript"></div>
         </div>
@@ -53,28 +50,35 @@
           </div>
           <form id="chat-form">
             <label class="sr-only" for="query">Your question</label>
-            <input id="query" name="query" placeholder="Ask about Alder Fieldworks…" required maxlength="2000" autocomplete="off">
-            <button id="send" type="submit">Send <span aria-hidden="true">↑</span></button>
+            <input id="query" name="query" placeholder="Ask about Ragged Rocks…" required maxlength="2000" autocomplete="off">
+            <button id="send" type="submit">Send</button>
           </form>
-          <p class="composer-note">Each reply uses the current question. Switching modes replays your latest question.</p>
         </div>
       </section>
 
       <aside class="panel inspector" aria-labelledby="inspector-title">
         <div class="panel-header">
           <h2 id="inspector-title" tabindex="-1">Context inspector</h2>
-          <span id="inspector-mode" class="mode-caption">Before RAG</span>
+          <span id="inspector-mode" class="mode-caption" hidden></span>
         </div>
         <div class="inspector-body">
-          <ol class="pipeline" aria-label="Retrieval stages">
-            <li>BM25</li>
-            <li>Chroma</li>
-            <li>RRF</li>
-          </ol>
-          <p id="inspector-status" class="inspector-status">Before RAG skips retrieval. Ask a question to inspect the model input.</p>
-          <div id="sources" class="sources"></div>
-          <details id="model-input" class="model-input" hidden>
-            <summary>Model input</summary>
+          <p id="inspector-status" class="inspector-status" role="status">Ask a question to see which company passages the model receives.</p>
+          <section id="source-section" aria-labelledby="source-heading" hidden>
+            <h3 id="source-heading">Selected passages</h3>
+            <p class="source-hint">Numbers match citations in the answer.</p>
+            <div id="sources" class="sources"></div>
+          </section>
+          <details id="retrieval-method" class="inspector-disclosure">
+            <summary>How passages are ranked</summary>
+            <p>Two search methods rank passages independently. Rank fusion combines their lists.</p>
+            <dl class="pipeline">
+              <div><dt>Keyword search <span>BM25</span></dt><dd>Ranks passages by matching words.</dd></div>
+              <div><dt>Meaning search <span>Chroma</span></dt><dd>Finds passages with similar meaning.</dd></div>
+              <div><dt>Rank fusion <span>RRF</span></dt><dd>Combines both rankings to select passages.</dd></div>
+            </dl>
+          </details>
+          <details id="model-input" class="inspector-disclosure" hidden>
+            <summary>Exact model input</summary>
             <div id="messages"></div>
           </details>
         </div>

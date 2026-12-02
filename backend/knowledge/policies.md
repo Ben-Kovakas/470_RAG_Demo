@@ -6,7 +6,7 @@ The TrailTag T4 has an 18-month limited warranty that starts on the date of purc
 
 ## Returns and refunds
 
-Unused equipment ordered directly from Alder Fieldworks can be returned within 30 calendar days of delivery in its original packaging. Once the warehouse receives the return, allow five business days for the refund to be issued to the original payment method.
+Unused equipment ordered directly from Ragged Rocks can be returned within 30 calendar days of delivery in its original packaging. Once the warehouse receives the return, allow five business days for the refund to be issued to the original payment method.
 
 ## Replacement straps
 

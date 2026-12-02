@@ -1,6 +1,6 @@
-# Alder Fieldworks Support Lab
+# Ragged Rocks Trailside Help
 
-This local chat demo shows how **Retrieval-Augmented Generation (RAG)** supplies a language model with company-specific information. Alder Fieldworks is fictional. Its product guide and support policies are included in [the knowledge base](backend/knowledge/).
+This local chat demo shows how **Retrieval-Augmented Generation (RAG)** supplies a language model with company-specific information. Ragged Rocks is fictional. Its product guide and support policies are included in [the knowledge base](backend/knowledge/).
 
 ## Run locally
 
@@ -64,8 +64,8 @@ Set `OLLAMA_MODEL` in the app terminal before launching to use a different downl
 
 ## Demonstrate the algorithm
 
-1. In **Before RAG**, click **Warranty period**. The model receives no company passages, so it may acknowledge the gap or guess. Expand **Model input** to see the general system instruction and the question.
-2. Click **With RAG**. The app replays the same question and adds the top-ranked passages to the system message. The first source, **TrailTag warranty**, says **18 months**. The model should answer with the warranty period and cite passage `[1]`.
+1. Click **Warranty period** to generate both answers. In **Before RAG**, the model receives the question without company passages. Click **Inspect input** beneath that answer and expand **Exact model input** to see the general system instruction and the question.
+2. Compare the **With RAG** answer. Its system message includes the top-ranked passages. The first source, **TrailTag warranty**, says **18 months**. The model should answer with the warranty period and cite passage `[1]`.
 3. Click **Recording offline**. The first source, **Offline recording**, explains that the TrailTag stores **14 days** of samples. It ranks third in BM25 and first in Chroma. Fusion moves it to first overall.
 4. Use **Inspect input** on any completed reply to revisit its sources and the exact messages sent to the adapter.
 

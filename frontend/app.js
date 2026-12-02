@@ -4,25 +4,21 @@ const transcript = document.querySelector('#transcript');
 const emptyChat = document.querySelector('#empty-chat');
 const turns = document.querySelector('#turns');
 const examples = [...document.querySelectorAll('[data-question]')];
-const modes = [...document.querySelectorAll('input[name="mode"]')];
 const inspector = document.querySelector('.inspector');
 const modelStatus = document.querySelector('.model-status');
 const modelStatusText = document.querySelector('#model-status-text');
 const inspectorMode = document.querySelector('#inspector-mode');
 const inspectorStatus = document.querySelector('#inspector-status');
+const sourceSection = document.querySelector('#source-section');
+const retrievalMethod = document.querySelector('#retrieval-method');
 const sourceList = document.querySelector('#sources');
 const modelInput = document.querySelector('#model-input');
 const messages = document.querySelector('#messages');
-const requestControls = [document.querySelector('#send'), ...modes, ...examples];
+const requestControls = [document.querySelector('#send'), ...examples];
 const modeLabels = { pre: 'Before RAG', rag: 'With RAG' };
 
-let latestTurn;
 let pending = false;
 let inspectionVersion = 0;
-
-function currentMode() {
-  return modes.find((input) => input.checked).value;
-}
 
 function element(tag, className, content) {
   const node = document.createElement(tag);
@@ -36,8 +32,10 @@ function scrollChat() {
 }
 
 function setInspector(mode, status, data) {
-  inspector.dataset.retrieval = data && mode === 'rag' ? 'complete' : 'idle';
+  retrievalMethod.hidden = mode === 'pre';
+  sourceSection.hidden = !data?.sources.length;
   inspectorMode.textContent = modeLabels[mode];
+  inspectorMode.hidden = false;
   inspectorStatus.textContent = status;
   sourceList.replaceChildren();
   messages.replaceChildren();
@@ -52,12 +50,18 @@ function setInspector(mode, status, data) {
       element('span', 'source-number', String(source.rrf.rank)),
       element('span', 'source-title', source.title),
     );
-    const ranks = element('p', 'source-ranks', [
-      source.bm25 ? 'BM25 #' + source.bm25.rank : 'BM25 —',
-      source.semantic ? 'Chroma #' + source.semantic.rank : 'Chroma —',
-      'RRF ' + source.rrf.score.toFixed(4),
-    ].join(' · '));
-    card.append(heading, ranks, element('p', 'source-text', source.text));
+    const ranks = element('dl', 'source-ranks');
+    const metrics = [
+      ['BM25 rank', source.bm25?.rank ?? '—'],
+      ['Chroma rank', source.semantic?.rank ?? '—'],
+      ['RRF score', source.rrf.score.toFixed(4)],
+    ];
+    for (const [name, value] of metrics) {
+      const metric = element('div');
+      metric.append(element('dt', '', name), element('dd', '', value));
+      ranks.append(metric);
+    }
+    card.append(heading, element('p', 'source-text', source.text), ranks);
     sourceList.append(card);
   });
 
@@ -69,37 +73,30 @@ function setInspector(mode, status, data) {
 }
 
 function showResponseContext(data) {
-  let status = 'Retrieval was skipped. The model input has no company passages.';
+  let status = 'The model received the question and general instructions. This mode skips company search.';
   if (data.mode === 'rag') {
     const count = data.sources.length;
     status = count
       ? count + (count === 1 ? ' passage added' : ' passages added') + ' to the model input.'
-      : 'The retrieval stages ran. No passage met the candidate rules.';
+      : 'Search ran, but no company passage qualified for the model input.';
   }
   setInspector(data.mode, status, data);
 }
 
-async function requestReply(turn) {
-  const mode = currentMode();
+async function requestReply(question, replies, mode, requestInspection) {
   const reply = element('div', 'reply ' + mode);
-  const label = element('p', 'reply-label', modeLabels[mode]);
-  const answer = element('p', 'reply-text', 'Working…');
+  const label = element('h3', 'reply-label', modeLabels[mode]);
+  const answer = element('p', 'reply-text', 'Generating answer…');
   reply.append(label, answer);
-  turn.node.append(reply);
-  setInspector(mode, mode === 'rag' ? 'Retrieving company passages…' : 'Preparing baseline input…');
-  const requestInspection = ++inspectionVersion;
-  const focusedControl = document.activeElement;
-  pending = true;
-  requestControls.forEach((control) => { control.disabled = true; });
-  scrollChat();
+  replies.append(reply);
 
-  let followReply = true;
   const isNearBottom = () => transcript.scrollHeight - transcript.scrollTop - transcript.clientHeight < 32;
+  let followReply;
   try {
     const response = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query: turn.query, mode }),
+      body: JSON.stringify({ query: question, mode }),
       signal: AbortSignal.timeout(180_000),
     });
     const data = await response.json();
@@ -125,38 +122,51 @@ async function requestReply(turn) {
     inspect.addEventListener('click', () => {
       inspectionVersion++;
       showResponseContext(data);
-      if (window.matchMedia('(max-width: 760px)').matches) inspector.scrollIntoView();
+      if (window.matchMedia('(max-width: 959px)').matches) inspector.scrollIntoView();
       document.querySelector('#inspector-title').focus({ preventScroll: true });
     });
     reply.append(inspect);
-    if (inspectionVersion === requestInspection) showResponseContext(data);
+    if (mode === 'rag' && inspectionVersion === requestInspection) showResponseContext(data);
   } catch (error) {
     followReply = isNearBottom();
     answer.textContent = error.name === 'TimeoutError'
       ? 'The request timed out. Try again after the local models load.'
       : error.message || 'Check that the local server is running and try again.';
     reply.classList.add('reply-error');
-    if (inspectionVersion === requestInspection) {
+    if (mode === 'rag' && inspectionVersion === requestInspection) {
       setInspector(mode, 'This request did not complete.');
     }
+  } finally {
+    if (followReply) scrollChat();
+  }
+}
+
+async function sendQuestion(question) {
+  if (pending || !question) return;
+  emptyChat.hidden = true;
+  const node = element('article', 'turn');
+  const replies = element('div', 'replies');
+  node.append(element('p', 'question', question), replies);
+  turns.append(node);
+
+  const focusedControl = document.activeElement;
+  const requestInspection = ++inspectionVersion;
+  pending = true;
+  requestControls.forEach((control) => { control.disabled = true; });
+  setInspector('rag', 'Retrieving company passages…');
+
+  try {
+    const requests = Object.keys(modeLabels).map((mode) =>
+      requestReply(question, replies, mode, requestInspection));
+    scrollChat();
+    await Promise.all(requests);
   } finally {
     pending = false;
     requestControls.forEach((control) => { control.disabled = false; });
     if (document.activeElement === document.body && requestControls.includes(focusedControl)) {
       focusedControl.focus({ preventScroll: true });
     }
-    if (followReply) scrollChat();
   }
-}
-
-function sendQuestion(question) {
-  if (pending || !question) return;
-  emptyChat.hidden = true;
-  const node = element('article', 'turn');
-  node.append(element('p', 'question', question));
-  turns.append(node);
-  latestTurn = { query: question, node };
-  requestReply(latestTurn);
 }
 
 form.addEventListener('submit', (event) => {
@@ -169,17 +179,4 @@ form.addEventListener('submit', (event) => {
 
 for (const button of examples) {
   button.addEventListener('click', () => sendQuestion(button.dataset.question));
-}
-
-for (const input of modes) {
-  input.addEventListener('change', () => {
-    if (pending || !input.checked) return;
-    if (latestTurn) {
-      requestReply(latestTurn);
-    } else {
-      setInspector(input.value, input.value === 'rag'
-        ? 'Ask a question to retrieve passages from the company knowledge base.'
-        : 'Before RAG skips retrieval. Ask a question to inspect the model input.');
-    }
-  });
 }

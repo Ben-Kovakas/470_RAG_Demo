@@ -14,6 +14,7 @@ FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
 ASSETS = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/styles.css": ("styles.css", "text/css; charset=utf-8"),
+    "/mountain-landscape.png": ("mountain-landscape.png", "image/png"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
 }
 MAX_BODY = 16_384
