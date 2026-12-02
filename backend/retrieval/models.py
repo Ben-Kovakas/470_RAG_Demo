@@ -4,6 +4,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 
+# Python's dataclasses library creates the immutable document and search-hit records.
 @dataclass(frozen=True, slots=True)
 class Document:
     item_id: str
@@ -19,6 +20,7 @@ class SearchHit:
 
 
 def validate_documents(documents: Iterable[Document]) -> tuple[Document, ...]:
+    # Document validation logic
     corpus = tuple(documents)
     seen = set()
     for document in corpus:
@@ -33,6 +35,7 @@ def validate_documents(documents: Iterable[Document]) -> tuple[Document, ...]:
 def rank_scores(
     documents: Sequence[Document], scores: Iterable[float]
 ) -> list[SearchHit]:
+    # Score ranking logic
     # Python's stable sort preserves input order when scores tie.
     pairs = sorted(
         zip(documents, scores, strict=True), key=lambda pair: pair[1], reverse=True

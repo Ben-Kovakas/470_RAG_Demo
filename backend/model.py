@@ -21,10 +21,13 @@ class ModelUnavailable(RuntimeError):
 
 def generate(messages: list[Message]) -> str | None:
     """Send the prepared messages to Ollama, or return None in preview mode."""
+    # Model and preview selection logic
+    # Python's os.environ reads the runtime settings.
     if os.environ.get("RAG_PREVIEW") == "1":
         return None
 
     model = os.environ.get("OLLAMA_MODEL", "").strip() or DEFAULT_MODEL
+    # Python's json library encodes the model request.
     request_body = json.dumps({
         "model": model,
         "messages": messages,
@@ -32,6 +35,8 @@ def generate(messages: list[Message]) -> str | None:
         "options": {"temperature": 0, "num_ctx": 4096, "num_predict": 256},
     }).encode("utf-8")
     try:
+        # Python's http.client sends the request and contextlib.closing manages the connection.
+        # Ollama runs the language model and generates the answer.
         with closing(HTTPConnection("127.0.0.1", 11434, timeout=90)) as connection:
             connection.request("POST", "/api/chat", request_body, {"Content-Type": "application/json"})
             with connection.getresponse() as response:
@@ -39,6 +44,7 @@ def generate(messages: list[Message]) -> str | None:
                     raise ModelUnavailable(f"Pull the Ollama model first with `ollama pull {model}`, then try again.")
                 if response.status != HTTPStatus.OK:
                     raise ModelUnavailable(f"Ollama returned HTTP {response.status}. Check the Ollama server log.")
+                # Python's json library decodes Ollama's response.
                 answer = json.load(response)["message"]["content"]
     except TimeoutError as error:
         raise ModelUnavailable("Ollama took too long to respond. Try again after the model loads.") from error

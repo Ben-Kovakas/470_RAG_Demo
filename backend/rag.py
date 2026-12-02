@@ -58,13 +58,16 @@ def ranking(hit: SearchHit) -> Ranking:
 
 class HybridRetriever:
     def __init__(self) -> None:
+        # Hybrid index setup logic
         documents = load_knowledge()
         self.documents = {document.item_id: document for document in documents}
         self.bm25 = BM25Index(documents)
         self.semantic = ChromaIndex(documents)
 
     def retrieve(self, query: str) -> list[Source]:
+        # Keyword preprocessing logic
         keywords = " ".join(word for word in tokenize(query) if word not in STOP_WORDS)
+        # Retrieval candidate filtering logic
         lexical_hits = [
             hit for hit in self.bm25.rank(keywords) if hit.score > 0
         ][:RETRIEVAL_LIMIT]
@@ -73,6 +76,7 @@ class HybridRetriever:
         ][:RETRIEVAL_LIMIT]
         lexical = {hit.item_id: ranking(hit) for hit in lexical_hits}
         semantic = {hit.item_id: ranking(hit) for hit in semantic_hits}
+        # Fused context selection logic
         sources: list[Source] = []
         for hit in fuse_rankings(lexical_hits, semantic_hits)[:CONTEXT_LIMIT]:
             document = self.documents[hit.item_id]
@@ -87,6 +91,7 @@ class HybridRetriever:
         return sources
 
 
+# Python's functools.cache reuses the initialized retriever across requests.
 @cache
 def get_retriever() -> HybridRetriever:
     return HybridRetriever()
@@ -94,7 +99,7 @@ def get_retriever() -> HybridRetriever:
 
 def retrieve_sources(query: str) -> list[Source]:
     try:
-        # Chroma may download the embedding model during indexing or the first query.
+        # Python's threading.Lock prevents concurrent retrieval while Chroma may download its model.
         with _retrieval_lock:
             return get_retriever().retrieve(query)
     except Exception as error:
@@ -104,17 +109,20 @@ def retrieve_sources(query: str) -> list[Source]:
 
 
 def build_messages(query: str, mode: str, sources: list[Source]) -> list[Message]:
+    # Prompt assembly logic
     system = SYSTEM_PROMPT
     if mode == "rag":
         excerpts = [
             {"number": number, "title": source["title"], "text": source["text"]}
             for number, source in enumerate(sources, start=1)
         ]
+        # Python's json library serializes the numbered excerpts for the system message.
         system += f"\n\n{RAG_INSTRUCTIONS}\n\n{json.dumps(excerpts, ensure_ascii=False, indent=2)}"
     return [{"role": "system", "content": system}, {"role": "user", "content": query}]
 
 
 def preview_answer(mode: str, sources: list[Source]) -> str:
+    # Preview response logic
     if mode == "pre":
         return "I don’t have company information available to answer that question."
     if sources:
@@ -123,6 +131,7 @@ def preview_answer(mode: str, sources: list[Source]) -> str:
 
 
 def chat(query: str, mode: str) -> dict:
+    # RAG mode routing logic
     if mode not in MODES:
         raise ValueError("Mode must be pre or rag")
     sources = retrieve_sources(query) if mode == "rag" else []

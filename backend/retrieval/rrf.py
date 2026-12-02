@@ -6,6 +6,7 @@ RRF_K = 60
 
 
 def fuse_rankings(*rankings: list[SearchHit], k: int = RRF_K) -> list[SearchHit]:
+    # RRF logic
     scores: dict[str, float] = {}
     for ranking in rankings:
         for hit in ranking:
