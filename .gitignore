@@ -13,3 +13,5 @@ data/
 *.egg-info/
 build/
 dist/
+/.impeccable/
+/PRODUCT.md

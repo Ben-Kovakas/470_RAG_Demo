@@ -6,9 +6,9 @@ This local chat demo shows how **Retrieval-Augmented Generation (RAG)** supplies
 
 ## Problem, input, and output
 
-- **Problem** — A language model knows nothing about a company's private documents, so it cannot answer questions such as "How long is the TrailTag warranty?" correctly. RAG fixes this by retrieving relevant passages at question time and giving them to the model with the question.
+- **Problem** — A language model knows nothing about a company's private documents, so it cannot answer questions such as "How long is the TrailTag warranty?" correctly. RAG gives the model evidence by retrieving relevant passages at question time and including them with the question.
 - **Input** — A natural-language question (up to 2,000 characters) and the fictional Ragged Rocks knowledge base in [backend/knowledge/](backend/knowledge/), split into passages by level-two Markdown heading.
-- **Output** — A generated answer with passage citations such as `[1]`, the ranked source passages with their BM25, Chroma, and fused scores, and the exact messages sent to the model. The **Before RAG** mode answers the same question without retrieval, so the two answers can be compared.
+- **Output** — A generated answer with passage citations such as `[1]`, the selected passages with their BM25 and Chroma ranks and fused scores, and the exact messages sent to the model. The **Before RAG** mode answers the same question without retrieval, so the two answers can be compared.
 
 ## Requirements
 
